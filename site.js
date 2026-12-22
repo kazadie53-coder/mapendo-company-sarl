@@ -7,13 +7,13 @@ all('nav details').forEach(d=>d.ontoggle=()=>{if(d.open)all('nav details').filte
 const banner=$('.banner')
 if(banner){
 const slides=[
-['Mbujimayi • Kasaï Oriental','Mapendo','Company SARL','À Mbujimayi, nous accompagnons les familles et les entreprises dans leurs projets de transport, de forage et d’approvisionnement.','road','Découvrir nos activités','#activites'],
+['Mbujimayi • Kasaï Oriental','Mapendo','Company SARL','Depuis Mbujimayi, nous accompagnons les particuliers et les entreprises dans leurs déplacements, leurs achats et leurs projets d’accès à l’eau.','road','Découvrir nos activités','#activites'],
 ['Transport','Un trajet,','une livraison','Précisez votre itinéraire, votre chargement ou le nombre de voyageurs pour demander un tarif.','m8','Préparer mon trajet','transport.html'],
 ['Eau et forage','Faciliter l’accès','à l’eau','Présentez les besoins de votre quartier pour un forage ou l’aménagement d’une source.','pic0','Étudier mon projet','#devis',2],
-['Agroalimentaire','Valoriser les','produits locaux','Des récoltes aux marchés, échangeons sur les produits, les volumes et les livraisons.','pic1','Présenter mon besoin','#devis',4],
+['Agroalimentaire','Valoriser les','produits locaux','De la transformation des denrées à leur vente, parlons de vos besoins en pâtisserie, en huilerie ou en produits vivriers.','pic1','Présenter mon besoin','#devis',4],
 ['Commerce','Préparer vos','approvisionnements','Indiquez vos besoins en produits vivriers et en fournitures pour votre commerce.','m7','Consulter nos services','#activites'],
 ['Environnement','Protéger les sols','contre l’érosion','Signalez les zones exposées au ruissellement et les infrastructures à préserver.','m1','Décrire le terrain','#devis',3],
-['Construction','Des matériaux','pour vos chantiers','Confiez-nous votre liste de matériaux et précisez les contraintes du chantier.','m6','Préparer ma demande','#devis',10],
+['Construction','Des matériaux','pour vos chantiers','Nous facilitons vos achats de matériel et de matériaux de construction. Précisez les quantités et le lieu de livraison.','m6','Préparer ma demande','#devis',10],
 ['Partenariats','Travailler avec','Mapendo','Producteurs, artisans, fournisseurs et entreprises, présentez votre projet à notre équipe.','m4','Devenir partenaire','relations.html#partenaires'],
 ['Carrières','Rejoindre','notre équipe','Découvrez les offres disponibles ou présentez votre candidature spontanée.','pic2','Voir le recrutement','recrutement.html']]
 let at=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
