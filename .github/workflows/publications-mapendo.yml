@@ -1,0 +1,107 @@
+name: Publications Mapendo
+on:
+  workflow_dispatch:
+    inputs:
+      rubrique:
+        description: Rubrique publique
+        type: choice
+        options: [Actualités, Emploi, YouTube, "Photo ou vidéo du dépôt", Registre]
+        required: true
+      operation:
+        description: Action
+        type: choice
+        options: [Ajouter, Modifier, Retirer]
+        required: true
+      titre:
+        description: Titre public (pour retirer, titre actuel exact)
+        required: true
+        type: string
+      texte:
+        description: Texte ou légende publique
+        type: string
+      lien:
+        description: Lien YouTube, nom du fichier déjà déposé ou référence du document
+        type: string
+      date:
+        description: Date AAAA-MM-JJ (par défaut aujourd’hui à Mbujimayi)
+        type: string
+      fin:
+        description: Fin facultative AAAA-MM-JJ pour actualités et emplois
+        type: string
+      ancien:
+        description: Ancien titre exact si renommage
+        type: string
+      confirmer:
+        description: Je confirme cette modification publique sans données confidentielles
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/main' && github.repository == 'kazadie53-coder/mapendo-company-sarl' && inputs.confirmer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier et enregistrer la publication
+        env:
+          FORMULAIRE: ${{ toJSON(inputs) }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,os,re,datetime
+          from urllib.parse import urlsplit,parse_qs
+          def check(ok,msg):
+              if not ok: raise SystemExit(msg)
+          f={k:str(v).strip() for k,v in json.loads(os.environ['FORMULAIRE']).items()}
+          r,op,t,txt,link=[f.get(k,'') for k in ['rubrique','operation','titre','texte','lien']]
+          check(0<len(t)<=150 and len(txt)<=15000,'Titre ou texte invalide.')
+          check(op in ['Ajouter','Modifier','Retirer'],'Action incorrecte.')
+          key={'Actualités':'actualites','Emploi':'offres','YouTube':'medias','Photo ou vidéo du dépôt':'medias','Registre':'registre'}[r]
+          path=Path({'medias':'medias.json','registre':'documents-registre.json'}.get(key,'publications.json'))
+          doc=json.loads(path.read_text())
+          rows=doc if isinstance(doc,list) else doc[key]
+          reg=key=='registre'
+          def title(x):return x.get('title',x.get('titre','')).casefold()
+          old=(f.get('ancien') or t).casefold() if op=='Modifier' else t.casefold()
+          hits=[i for i,x in enumerate(rows) if (x['reference'].casefold()==link.casefold() if reg else title(x)==old)]
+          if op=='Ajouter':check(not hits,'Cette entrée existe déjà.')
+          else:check(len(hits)==1,'Entrée introuvable ou ambiguë.')
+          if op=='Retirer':
+              check(title(rows[hits[0]])==t.casefold(),'Le titre ne correspond pas.')
+              if reg:rows[hits[0]]['status']='retire'
+              else:rows.pop(hits[0])
+          else:
+              today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2))).date()
+              date=datetime.date.fromisoformat(f['date']) if f.get('date') else today
+              fin=datetime.date.fromisoformat(f['fin']) if f.get('fin') else None
+              check(not fin or fin>=date,'Date de fin incorrecte.')
+              if not reg:check(not any(title(x)==t.casefold() and i not in hits for i,x in enumerate(rows)),'Titre déjà utilisé.')
+              if key=='medias':
+                  item=dict(title=t,legend=txt)
+                  if r=='YouTube':
+                      u=urlsplit(link)
+                      check(u.scheme=='https' and u.hostname in ('youtu.be','www.youtube.com','youtube.com','m.youtube.com'),'Lien YouTube requis.')
+                      vid=parse_qs(u.query).get('v',[''])[0] if u.path=='/watch' else u.path.rstrip('/').split('/')[-1]
+                      check(re.fullmatch('[a-zA-Z0-9_-]{11}',vid),'Identifiant vidéo invalide.')
+                      item['youtube']=vid
+                  else:
+                      check(re.fullmatch(r'[^\W_][\w. ()-]{0,170}\.(?:jpe?g|webp|png|mp4|webm)',link,re.I) and Path(link).is_file() and not Path(link).is_symlink() and link.lower() not in ['blanc.webp','kasai.webp','illustrations.webp','metiers.webp'],'Fichier public absent ou nom incorrect.')
+                      item['file']=link
+              elif reg:
+                  check(0<len(link)<=100,'Référence requise.')
+                  item=dict(title=t,date=str(date),reference=link.upper(),status='valide')
+              else:
+                  check(txt,'Texte obligatoire.')
+                  item=dict(titre=t,date=str(date),fin=str(fin or ''),texte=txt)
+              if hits:rows[hits[0]]=item
+              else:rows.insert(0,item)
+          path.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- publications.json medias.json documents-registre.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Mapendo · Publication validée"
+          git push origin HEAD:main
