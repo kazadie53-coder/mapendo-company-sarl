@@ -52,7 +52,16 @@ all('.request').forEach(f=>{
  const copy=result.querySelector('.copy');copy.textContent='Copier';copy.onclick=async()=>{try{await navigator.clipboard.writeText(body);copy.textContent='Copié'}catch{copy.textContent='Sélectionnez le texte ci-dessus'}}
  result.hidden=false;result.scrollIntoView({block:'nearest'})}
 })
-async function data(file){const r=await fetch(file,{cache:'no-store'});if(!r.ok)throw Error();return r.json()}
+async function data(file){
+ const url='https://raw.githubusercontent.com/kazadie53-coder/mapendo-company-sarl/main/'+file
+ try{
+  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(5000),referrerPolicy:'no-referrer'})
+  if(!r.ok)throw Error()
+  const rows=await r.json()
+  if(file==='publications.json'?Array.isArray(rows.actualites)&&Array.isArray(rows.offres):Array.isArray(rows))return rows
+ }catch{}
+ const r=await fetch(file,{cache:'no-store'});if(!r.ok)throw Error();return r.json()
+}
 const check=$('#check')
 if(check){
  const input=check.elements.ref,out=check.querySelector('[role=status]')

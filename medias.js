@@ -17,7 +17,7 @@ function card(item,local){
  media.onerror=()=>{media.hidden=true;media.style.display='none';node.prepend(yt?'Aperçu indisponible':'Média indisponible. Vérifiez le fichier.')}
  media.src=src;title.textContent=item.title;caption.append(title,item.legend||'');node.append(caption);return node
 }
-async function read(){const r=await fetch('medias.json',{cache:'no-store'});if(!r.ok)throw Error();return r.json()}
+async function read(){return data('medias.json')}
 if(album){
  read().then(rows=>{for(const row of rows)try{album.append(card(row))}catch{}album.hidden=!album.childElementCount}).catch(()=>{album.hidden=false;album.textContent='La galerie est temporairement indisponible.'})
  return
