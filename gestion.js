@@ -35,7 +35,7 @@ async function load(){
  source=doc;draw();el('fresh').disabled=false
  }catch{if(v===version){el('items').textContent='Chargement impossible.';notice('Actualisez la page pour réessayer.');f.hidden=true}}
 }
-picker.onchange=()=>{if(discard())load();else picker.value=key}
+picker.onchange=()=>{if(!discard()){picker.value=key;return}if(picker.value==="medias"){picker.value=key;pending=false;location.href="medias.html"}else load()}
 el('fresh').onclick=()=>{if(discard()){reset();field('titre').focus()}}
 f.oninput=()=>{pending=true;notice('')}
 function preview(removing){
