@@ -7,14 +7,14 @@ all('nav details').forEach(d=>d.ontoggle=()=>{if(d.open)all('nav details').filte
 const banner=$('.banner')
 if(banner){
 const slides=[
-['Mbujimayi • Kasaï Oriental','Bienvenue chez','Mapendo Company SARL','Transport, eau, commerce et agroalimentaire au service des familles et des entreprises du Kasaï Oriental.','road','Découvrir nos activités','#activites'],
-['Transport','Un trajet,','une livraison','Précisez votre itinéraire, votre chargement ou le nombre de voyageurs pour demander un tarif.','road','Préparer mon trajet','transport.html'],
+['Mbujimayi • Kasaï Oriental','Mapendo','Company SARL','À Mbujimayi, nous accompagnons les familles et les entreprises dans leurs projets de transport, de forage et d’approvisionnement.','road','Découvrir nos activités','#activites'],
+['Transport','Un trajet,','une livraison','Précisez votre itinéraire, votre chargement ou le nombre de voyageurs pour demander un tarif.','m8','Préparer mon trajet','transport.html'],
 ['Eau et forage','Faciliter l’accès','à l’eau','Présentez les besoins de votre quartier pour un forage ou l’aménagement d’une source.','pic0','Étudier mon projet','#devis',2],
 ['Agroalimentaire','Valoriser les','produits locaux','Des récoltes aux marchés, échangeons sur les produits, les volumes et les livraisons.','pic1','Présenter mon besoin','#devis',4],
-['Commerce','Préparer vos','approvisionnements','Indiquez vos besoins en produits vivriers et en fournitures pour votre commerce.','pic2','Consulter nos services','#activites'],
-['Environnement','Protéger les sols','contre l’érosion','Signalez les zones exposées au ruissellement et les infrastructures à préserver.','green','Décrire le terrain','#devis',3],
-['Construction','Des matériaux','pour vos chantiers','Confiez-nous votre liste de matériaux et précisez les contraintes du chantier.','pic2','Préparer ma demande','#devis',10],
-['Partenariats','Travailler avec','Mapendo','Producteurs, artisans, fournisseurs et entreprises, présentez votre projet à notre équipe.','pic1','Devenir partenaire','relations.html#partenaires'],
+['Commerce','Préparer vos','approvisionnements','Indiquez vos besoins en produits vivriers et en fournitures pour votre commerce.','m7','Consulter nos services','#activites'],
+['Environnement','Protéger les sols','contre l’érosion','Signalez les zones exposées au ruissellement et les infrastructures à préserver.','m1','Décrire le terrain','#devis',3],
+['Construction','Des matériaux','pour vos chantiers','Confiez-nous votre liste de matériaux et précisez les contraintes du chantier.','m6','Préparer ma demande','#devis',10],
+['Partenariats','Travailler avec','Mapendo','Producteurs, artisans, fournisseurs et entreprises, présentez votre projet à notre équipe.','m4','Devenir partenaire','relations.html#partenaires'],
 ['Carrières','Rejoindre','notre équipe','Découvrez les offres disponibles ou présentez votre candidature spontanée.','pic2','Voir le recrutement','recrutement.html']]
 let at=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
 const dots=slides.map((s,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',s[0]);b.onclick=()=>show(i);$('#dots').append(b);return b})
@@ -23,11 +23,19 @@ $('.controls>button').onclick=()=>show(at-1);$('#dots+button').onclick=()=>show(
 function pause(){ $('#pause').textContent=paused?'▶':'Ⅱ';$('#pause').setAttribute('aria-label',paused?'Lecture':'Pause') }
 $('#pause').onclick=()=>{paused=!paused;pause()};pause();show(0)
 setInterval(()=>{if(!paused&&!document.hidden&&!banner.matches(':focus-within')&&!nav.querySelector('[open]')&&banner.getBoundingClientRect().bottom>0)show(at+1)},8500)
+all('.filters button').forEach((button,i)=>button.onclick=()=>{
+ all('.filters button').forEach(b=>b.setAttribute('aria-pressed',b===button))
+ all('.tile').forEach(b=>b.hidden=i>0&&b.dataset.group!==button.textContent)
+})
 const dialog=$('dialog'),view=$('dialog div')
 $('.close').onclick=()=>dialog.close()
-all('.photo').forEach((b,i)=>b.onclick=()=>{view.replaceChildren();view.className='pic'+i;dialog.setAttribute('aria-label',b.nextElementSibling.textContent);dialog.showModal()})
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+const scene=$('.ring');let startX
+scene.ontouchstart=e=>startX=e.touches[0].clientX
+scene.ontouchend=e=>{const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45)show(at+(dx<0?1:-1))}
+all('.photo').forEach((b,i)=>b.onclick=()=>{view.replaceChildren();view.className='zoom '+b.classList[1];dialog.setAttribute('aria-label',b.nextElementSibling.textContent);dialog.showModal()})
 function pick(i){$('#devis select').selectedIndex=Number(i)+1;$('#devis .result').hidden=true}
-all('.tile').forEach((b,i)=>b.onclick=()=>{const item=all('.services details')[i];view.className='detail';let t=document.createElement('h3');t.textContent=item.querySelector('summary').textContent;let a=item.querySelector('a').cloneNode(true);a.className='btn';a.onclick=()=>{dialog.close();pick(i)};view.replaceChildren(t,item.querySelector('p').cloneNode(true),a);dialog.setAttribute('aria-label',t.textContent);dialog.showModal()})
+all('.tile').forEach((b,i)=>b.onclick=()=>{const item=all('.services details')[i];view.className='detail';let t=document.createElement('h3');t.textContent=item.querySelector('summary').textContent;let a=item.querySelector('a').cloneNode(true);a.className='btn';a.onclick=()=>{dialog.close();pick(i)};let img=document.createElement('div');img.className='detailpic '+b.classList[1];view.replaceChildren(img,t,item.querySelector('p').cloneNode(true),a);dialog.setAttribute('aria-label',t.textContent);dialog.showModal()})
 }
 if($('#print'))$('#print').onclick=()=>window.print()
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Lubumbashi'}).format(new Date())
