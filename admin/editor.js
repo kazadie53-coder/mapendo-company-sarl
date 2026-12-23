@@ -4,7 +4,7 @@ function startgestion(choice){
 const el=id=>document.getElementById(id), f=el('editor'), field=n=>f.elements.namedItem(n), picker=el('kind'), notice=t=>el('note').textContent=t
 let key,file,reg,source,rows,index=-1,next,pending=false,version=0
 function reset(i=-1){
- pending=false;index=i;notice('');f.reset();f.hidden=false;el('review').hidden=true
+ desk.changed(false);pending=false;index=i;notice('');f.reset();f.hidden=false;el('review').hidden=true
  el('heading').textContent=(i===-1?'Nouvelle entrée':'Modifier')+' · '+picker.selectedOptions[0].textContent
  el('remove').hidden=i===-1
  for(const name of ['fin','texte','reference','status']){
@@ -18,22 +18,23 @@ function draw(){
  rows=reg?source:source[key];const list=el('items');list.replaceChildren()
  if(!rows.length)list.textContent='Aucune entrée dans cette rubrique.'
  rows.forEach((r,i)=>{let b=document.createElement('button');b.textContent=(r.titre??r.title)+' · '+r.date+(reg?' · '+r.reference:'');b.onclick=()=>{if(discard()){reset(i);el('heading').scrollIntoView({block:'center'})}};list.append(b)})
- reset();el('editor').querySelector('fieldset').disabled=false
+ desk.filter(key,rows);reset();el('editor').querySelector('fieldset').disabled=false
 }
 async function load(){
  const v=++version;key=picker.value;reg=key==='registre';file=reg?'documents-registre.json':'publications.json'
- pending=false;f.hidden=true;el('review').hidden=true;el('fresh').disabled=true;el('items').textContent='Chargement…';notice('')
+ el('tools').hidden=true;pending=false;f.hidden=true;el('review').hidden=true;el('fresh').disabled=true;el('items').textContent='Chargement…';notice('')
  try{
  const doc=await adminApp.read(file)
- if(v!==version)return
+ if(v!==version||!f.isConnected)return
  if(reg?!Array.isArray(doc):!Array.isArray(doc.actualites)||!Array.isArray(doc.offres))throw Error()
  source=doc;draw();el('fresh').disabled=false
- }catch{if(v===version){el('items').textContent='Chargement impossible.';notice('Actualisez la page pour réessayer.');f.hidden=true}}
+ }catch{if(v===version&&f.isConnected){el('items').textContent='Chargement impossible.';notice('Actualisez la page pour réessayer.');f.hidden=true}}
 }
-picker.onchange=()=>{if(!discard()){picker.value=key;return}if(picker.value==="medias"){picker.value=key;pending=false;openEditor("medias")}else load()}
+picker.onchange=()=>{if(!discard()){picker.value=key;return}desk.changed(false);if(picker.value==="medias"){picker.value=key;pending=false;openEditor("medias")}else load()}
 el('fresh').onclick=()=>{if(discard()){reset();field('titre').focus()}}
-f.oninput=()=>{pending=true;notice('')}
+f.oninput=()=>{desk.changed(true);pending=true;notice('')}
 function preview(removing){
+ el('direct').textContent=removing?'Confirmer le retrait':'Publier sur le site'
  const values=Object.fromEntries(new FormData(f))
  for(const k in values)values[k]=values[k].trim()
  const {titre,date,fin,texte,reference,status}=values
@@ -51,7 +52,7 @@ function preview(removing){
  el('dates').textContent=item.date+(item.fin?' → '+item.fin:'')
  el('bodytext').textContent=reg?item.reference+' · '+(item.status==='valide'?'Valide':'Retiré'):item.texte
  notice('');el('report').textContent=''
- f.hidden=true;el('review').hidden=false;pending=true;el('heading').scrollIntoView({block:'center'})
+ f.hidden=true;el('review').hidden=false;desk.changed(true);pending=true;el('heading').scrollIntoView({block:'center'})
 }
 f.onsubmit=e=>{e.preventDefault();preview(false)}
 el('remove').onclick=()=>preview(true)
@@ -104,7 +105,7 @@ function toggle(){
 }
 function edit(i){
  if(dirty&&!confirm('Abandonner les changements en cours ?'))return
- clean();form.reset();idx=i;dirty=false
+ clean();form.reset();idx=i;desk.changed(false);dirty=false
  const current=rows[i];get('heading').textContent=current?'Modifier le média':'Nouveau média';get('remove').hidden=!current
  if(current){get('caption').value=current.title;get('legend').value=current.legend||''
  if(current.youtube){get('mode').value='youtube';get('url').value='https://youtu.be/'+current.youtube}
@@ -114,6 +115,7 @@ function edit(i){
 let prepared
 adminApp.publish(()=>prepared)
 function prepare(remove){
+ get('direct').textContent=remove?'Confirmer le retrait':'Publier sur le site'
  clean()
  const list=rows.slice(),original=rows[idx],item={title:get('caption').value.trim(),legend:get('legend').value.trim()}
  let selected
@@ -137,26 +139,28 @@ function prepare(remove){
  get('sample').append(card(remove?original:item,preview))
  prepared=['medias.json',rows,list,selected];get('report').textContent=''
  get('heading').textContent=remove?'Retrait de la galerie':'Aperçu avant publication'
- form.hidden=true;get('review').hidden=false;dirty=true;get('heading').scrollIntoView({block:'center'})
+ form.hidden=true;get('review').hidden=false;desk.changed(true);dirty=true;get('heading').scrollIntoView({block:'center'})
 }
-get('mode').onchange=toggle;form.oninput=()=>{dirty=true;note('')}
+get('mode').onchange=toggle;form.oninput=()=>{desk.changed(true);dirty=true;note('')}
 form.onsubmit=e=>{e.preventDefault();prepare(false)}
 get('back').onclick=()=>{clean();get('heading').textContent=idx<0?'Nouveau média':'Modifier le média'}
 get('remove').onclick=()=>prepare(true)
 get('fresh').onclick=()=>edit(-1)
 read().then(data=>{
+ if(!form.isConnected)return
  if(!Array.isArray(data))throw Error()
  rows=data;const list=get('items');list.textContent=rows.length?'':'Aucun média publié.'
  rows.forEach((r,i)=>{const b=document.createElement('button');b.textContent=r.title;b.onclick=()=>edit(i);list.append(b)})
- form.querySelector('fieldset').disabled=false;get('fresh').disabled=false;toggle()
-}).catch(()=>{get('items').textContent='Galerie indisponible. Actualisez la page.'})
+ desk.filter('medias',rows);form.querySelector('fieldset').disabled=false;get('fresh').disabled=false;toggle()
+}).catch(()=>{if(form.isConnected)get('items').textContent='Galerie indisponible. Actualisez la page.'})
 })()
 
 }
 
 function openEditor(key){
  const dashboard=document.getElementById('dashboard'),stage=document.getElementById('stage')
- if(!document.getElementById('login').hidden)return
+ if(!document.getElementById('login').hidden||!desk.leave())return
+ desk.changed(false);document.getElementById('done').textContent='';if(key==='dashboard')desk.refresh()
  stage.replaceChildren();dashboard.hidden=key!=='dashboard'
  if(dashboard.hidden){
  const section=key==='medias'?'medias':'gestion'

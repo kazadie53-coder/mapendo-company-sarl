@@ -13,7 +13,7 @@ async function logout(){
  try{if(session)await api('/auth/v1/logout?scope=local',{method:'POST'})}catch{}
  finally{session=null;clearTimeout(timeout);location.reload()}
 }
-by('logout').onclick=logout
+by('logout').onclick=()=>{if(desk.leave()){desk.changed(false);logout()}}
 if(!url||!key){status.textContent='Configuration en attente.';return}
 api('/rest/v1/mapendo_content?select=path').then(rows=>{
  if(!['medias.json','documents-registre.json','publications.json'].every(path=>rows.some(r=>r.path===path)))throw Error()
@@ -23,14 +23,14 @@ by('access').disabled=false
 login.onsubmit=async e=>{
  e.preventDefault()
  const body=JSON.stringify({email:by('mail').value.trim(),password:by('pass').value})
- by('pass').value='';by('access').disabled=true;status.textContent='Connexion en cours…'
+ by('pass').value='';by('pass').type='password';by('showPass').textContent='Afficher';by('access').disabled=true;status.textContent='Connexion en cours…'
  try{
  session=await api('/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body})
  const roles=await api('/rest/v1/mapendo_admins?select=user_id')
  if(!roles.some(x=>x.user_id===session.user.id))throw Error()
  timeout=setTimeout(logout,Math.max(1,session.expires_in-30)*1000)
  by('account').textContent=session.user.email
- login.hidden=true;by('dashboard').hidden=false;by('logout').hidden=false
+ desk.changed(false);login.hidden=true;by('dashboard').hidden=false;by('logout').hidden=false;desk.refresh()
  }catch{session=null;status.textContent='Connexion impossible. Vérifiez vos identifiants et vos droits Mapendo.'}
  finally{by('access').disabled=false}
 }
@@ -45,18 +45,20 @@ function publish(prepare){
  if(!session||!confirm('Confirmer cette modification publique ?'))return
  const [path,initial,body,file]=prepare(),revision=versions.get(initial)
  if(!revision)return
- by('stage').inert=true;report.textContent='Enregistrement…'
+ desk.saving(true);by('stage').inert=true;report.textContent='Enregistrement…'
  try{
  if(file){
  const row=body.find(r=>r.file===file.name)
+ if(row){
  row.file=crypto.randomUUID()+'.'+file.name.split('.').pop().toLowerCase()
- await api('/storage/v1/object/mapendo-public/'+row.file,{method:'POST',body:file,headers:{'Content-Type':file.type}})
+ await api('/storage/v1/object/mapendo-public/'+row.file,{method:'POST',body:file,headers:{'Content-Type':file.type}}).catch(err=>{row.file=file.name;throw err})
+ }
  }
  const rows=await api('/rest/v1/mapendo_content?path=eq.'+encodeURIComponent(path)+'&revision=eq.'+revision,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({body,revision:crypto.randomUUID()})})
- if(rows.length!==1)throw Error()
- by('stage').replaceChildren();by('dashboard').hidden=false;by('done').textContent='Modification publiée.';window.scrollTo(0,0)
+ if(rows.length!==1){report.textContent='La liste a changé ou vos droits sont insuffisants. Rouvrez la rubrique avant de modifier à nouveau.';return}
+ desk.changed(false);desk.refresh();by('stage').replaceChildren();by('dashboard').hidden=false;by('done').textContent='Modification publiée.';window.scrollTo(0,0)
  }catch{report.textContent='Publication non confirmée. Rouvrez la rubrique pour vérifier la version enregistrée.'}
- finally{by('stage').inert=false}
+ finally{desk.saving(false);by('stage').inert=false}
  }
 }
 return {read,publish}
