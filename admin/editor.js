@@ -157,21 +157,23 @@ read().then(data=>{
 
 }
 
+let closeCampaign
 function openEditor(key){
  const dashboard=document.getElementById('dashboard'),stage=document.getElementById('stage')
  if(!document.getElementById('login').hidden||!desk.leave())return
  desk.changed(false);document.getElementById('done').textContent='';if(key==='dashboard')desk.refresh()
+ if(closeCampaign){closeCampaign();closeCampaign=null}
  stage.replaceChildren();dashboard.hidden=key!=='dashboard'
  if(dashboard.hidden){
- const section=key==='medias'?'medias':'gestion'
+ const section=['marketing','medias'].includes(key)?key:'gestion'
  stage.append(document.getElementById('tpl'+section).content.cloneNode(true))
- if(section==='medias')startmedias();else startgestion(key)
+ if(section==='marketing')closeCampaign=startMarketing();else if(section==='medias')startmedias();else startgestion(key)
  }
  window.scrollTo(0,0)
 }
 document.addEventListener('click',e=>{
  const link=e.target.closest('a[href^="#"]');if(!link)return
  const k=link.hash.slice(1)
- if(['dashboard','actualites','offres','medias','registre'].includes(k)){e.preventDefault();openEditor(k)}
+ if(['dashboard','marketing','actualites','offres','medias','registre'].includes(k)){e.preventDefault();openEditor(k)}
  else if(document.getElementById(k)?.tagName==='DETAILS')document.getElementById(k).open=true
 })

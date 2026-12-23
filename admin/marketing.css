@@ -1,0 +1,33 @@
+.links a[href="#marketing"]{background:#ffda86;color:#102e4c}
+.links a[href="#marketing"] span{color:#102e4c}
+#marketing{max-width:1180px}
+#marketing .intro{margin:20px 0 26px}
+#marketing p{margin:8px 0 14px}
+#marketing .studio{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);align-items:start;gap:24px}
+#marketing .sheet{padding:clamp(16px,2.5vw,30px);border:1px solid #dee6ef;background:white;border-radius:18px;min-width:0}
+#marketing h2{margin:0 0 14px;font-size:20px}
+#marketing .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#marketing label{margin:0 0 15px;min-width:0}
+#marketing input,#marketing select,#marketing textarea{min-width:0;max-width:100%}
+#marketing textarea{resize:vertical}
+#marketing .help{color:#4a6277;font-size:14px}
+#marketing .total{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;padding:14px;background:#edf4fa;border-radius:10px;margin-bottom:20px}
+#marketing .drafts{padding-bottom:14px;border-bottom:1px solid #d9e1ea;margin-bottom:20px}
+#marketing .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#marketing .light{background:#edf4fa;color:#143b60}
+#marketing .danger{color:#941749;padding:10px}
+#marketing .meta{display:block;background:#a51b61;text-align:center;margin:18px 0 10px}
+#marketing .story{max-width:305px;width:100%;aspect-ratio:9/16;background:linear-gradient(155deg,#0a203b,#18486c 64%,#431539);color:white;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;margin:auto;padding:14px;gap:10px}
+.story .identity{display:flex;align-items:center;gap:9px;font-size:13px;border-top:3px solid #ffffff80;padding-top:12px}
+.story .identity img{background:#fff;border-radius:50%;width:40px;height:40px;object-fit:contain}
+.story .identity small{display:block;color:#ffdc99}
+#mkVisual{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+#mkVisual>*{width:100%;height:100%;object-fit:contain;min-height:0;max-height:310px}
+#mkVisual .empty{height:auto;width:75%;text-align:center;color:#d1deec}
+#mkStoryText{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:35%;font-size:15px;line-height:1.36}
+#mkCTA{font-weight:700;text-align:center;color:#102e4c;background:white;border-radius:20px;padding:9px;font-size:14px}
+#mkNotice:not(:empty){border-left:4px solid #d4ad5b;background:#fff7e5;padding:10px}
+#marketing aside .help{text-align:center}
+#marketing aside .row{justify-content:center}
+@media(max-width:820px){#marketing .studio{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:510px){#marketing .pair{grid-template-columns:minmax(0,1fr);gap:0}}
