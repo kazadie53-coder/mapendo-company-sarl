@@ -53,6 +53,12 @@ all('.request').forEach(f=>{
  result.hidden=false;result.scrollIntoView({block:'nearest'})}
 })
 async function data(file){
+ if(window.mapendoConfig){
+ const {url,key}=window.mapendoConfig
+ const response=await fetch(url+'/rest/v1/mapendo_content?select=body&path=eq.'+encodeURIComponent(file),{headers:{apikey:key},cache:'no-store'})
+ if(!response.ok)throw Error()
+ return (await response.json())[0].body
+ }
  const url='https://raw.githubusercontent.com/kazadie53-coder/mapendo-company-sarl/main/'+file
  try{
   const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(5000),referrerPolicy:'no-referrer'})

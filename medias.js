@@ -8,7 +8,7 @@ function card(item,local){
  const yt=item.youtube
  if(yt?!/^[\w-]{11}$/.test(yt):!filename(item.file))throw Error('Format incorrect')
  const video=!yt&&/\.(webm|mp4)$/i.test(item.file),media=document.createElement(video?'video':'img')
- const src=yt?'https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg':local||'./'+encodeURIComponent(item.file)
+ const src=yt?'https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg':local||(window.mapendoConfig?window.mapendoConfig.url+'/storage/v1/object/public/mapendo-public/':'./')+encodeURIComponent(item.file)
  if(video){media.controls=true;media.preload='metadata';media.playsInline=true;node.append(media)}
  else{const a=document.createElement('a'),label=document.createElement('small')
  a.href=yt?'https://www.youtube.com/watch?v='+yt:src;a.target='_blank';a.rel='noopener noreferrer'
